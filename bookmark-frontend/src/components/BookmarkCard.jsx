@@ -1,5 +1,5 @@
 import React, { useState, useCallback, memo } from "react";
-import { FaPen, FaTrash } from "react-icons/fa";
+import { FaPen, FaTrash, FaStar } from "react-icons/fa";
 import { useInView } from 'react-intersection-observer';
 import EditBookmarkModal from "./EditBookmarkModal";
 import { bookmarksAPI } from "../services/api";
@@ -108,10 +108,20 @@ const BookmarkCard = memo(({ bookmark, onDelete }) => {
       <div className="flex-grow">
         <h3 className="text-sm font-semibold mb-1 line-clamp-1">
           {bookmark.title}
+          {bookmark.is_favorite && <FaStar className="text-yellow-500 inline ml-1" size={12} />}
         </h3>
         <p className="text-sm text-gray-600 line-clamp-2">
           {preview?.description || bookmark.description}
         </p>
+        {bookmark.tags?.length > 0 && (
+          <div className="flex flex-wrap gap-1 mt-2">
+            {bookmark.tags.slice(0, 3).map((tag) => (
+              <span key={tag} className="text-[10px] bg-gray-100 text-gray-600 px-2 py-0.5 rounded">
+                #{tag}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Actions */}

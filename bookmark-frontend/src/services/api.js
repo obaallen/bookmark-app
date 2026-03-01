@@ -47,6 +47,11 @@ export const bookmarksAPI = {
   getAll: () => 
     fetchWithAuth(API_ROUTES.BOOKMARKS),
 
+  search: (params = {}) => {
+    const query = new URLSearchParams(params).toString();
+    return fetchWithAuth(`${API_ROUTES.BOOKMARKS}/search${query ? `?${query}` : ''}`);
+  },
+
   create: (bookmarkData) =>
     fetchWithAuth(API_ROUTES.BOOKMARKS, {
       method: 'POST',

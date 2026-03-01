@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from "react";
-import { FaPlus } from "react-icons/fa";
 import { collectionsAPI } from "../services/api";
 import { bookmarksAPI } from "../services/api";
 export default function AddBookmarkModal({ onClose, onSave }) {
@@ -10,6 +9,8 @@ export default function AddBookmarkModal({ onClose, onSave }) {
   const [collectionId, setCollectionId] = useState(""); 
   const [creatingNewCollection, setCreatingNewCollection] = useState(false);
   const [newCollectionName, setNewCollectionName] = useState("");
+  const [tags, setTags] = useState("");
+  const [isFavorite, setIsFavorite] = useState(false);
 
   useEffect(() => {
     const fetchCollections = async () => {
@@ -57,7 +58,9 @@ export default function AddBookmarkModal({ onClose, onSave }) {
         url,
         title,
         description,
-        collectionId: finalCollectionId,
+        tags,
+        isFavorite,
+        collectionId: finalCollectionId ? Number(finalCollectionId) : null,
       });
 
       // Notify parent component
@@ -173,6 +176,30 @@ export default function AddBookmarkModal({ onClose, onSave }) {
               placeholder="Short description of the bookmark"
             />
           </div>
+
+
+          <div>
+            <label htmlFor="tags" className="block mb-1 font-medium">
+              Tags
+            </label>
+            <input
+              id="tags"
+              type="text"
+              className="border rounded w-full px-3 py-2"
+              value={tags}
+              onChange={(e) => setTags(e.target.value)}
+              placeholder="e.g. engineering, product, reading"
+            />
+          </div>
+
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={isFavorite}
+              onChange={(e) => setIsFavorite(e.target.checked)}
+            />
+            Mark as favorite
+          </label>
 
           {/* Actions */}
           <div className="flex justify-end">
