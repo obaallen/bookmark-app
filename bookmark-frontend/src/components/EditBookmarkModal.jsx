@@ -1,26 +1,25 @@
 import React, { useState, useEffect } from "react";
-import { bookmarksAPI } from "../services/api";
-import { FaPlus } from "react-icons/fa";
-import { collectionsAPI } from "../services/api";
+import { bookmarksAPI, collectionsAPI } from "../services/api";
 
 export default function EditBookmarkModal({ onClose, onSave, bookmark }) {
-  const [collections, setCollections] = useState([]); 
+  const [collections, setCollections] = useState([]);
   const [url, setUrl] = useState(bookmark.url);
   const [title, setTitle] = useState(bookmark.title);
   const [description, setDescription] = useState(bookmark.description || "");
-  const [collectionId, setCollectionId] = useState(bookmark.collectionId); 
+  const [collectionId, setCollectionId] = useState(bookmark.collection_id || "");
   const [creatingNewCollection, setCreatingNewCollection] = useState(false);
   const [newCollectionName, setNewCollectionName] = useState("");
+  const [tags, setTags] = useState((bookmark.tags || []).join(", "));
+  const [isFavorite, setIsFavorite] = useState(Boolean(bookmark.is_favorite));
   const [error, setError] = useState("");
 
-    // Fetch collections when the modal is mounted
   useEffect(() => {
     const fetchCollections = async () => {
       try {
         const response = await collectionsAPI.getAll();
         setCollections(response);
-      } catch (error) {
-        console.error("Error fetching collections:", error);
+      } catch (fetchError) {
+        console.error("Error fetching collections:", fetchError);
         setError("Failed to load collections");
       }
     };
@@ -40,40 +39,44 @@ export default function EditBookmarkModal({ onClose, onSave, bookmark }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
+
     try {
       let finalCollectionId = collectionId;
 
-      // If creating a new collection
-      if (creatingNewCollection && newCollectionName) {
-        const newCollection = await collectionsAPI.create({
-          title: newCollectionName,
+      if (creatingNewCollection && newCollectionName.trim()) {
+        const response = await collectionsAPI.create({
+          title: newCollectionName.trim(),
         });
-        finalCollectionId = newCollection.id;
+        finalCollectionId = response.collection.id;
       }
 
       const updatedBookmark = await bookmarksAPI.update(bookmark.id, {
         url,
         title,
         description,
-        collectionId: finalCollectionId,
+        tags,
+        isFavorite,
+        collectionId: finalCollectionId ? Number(finalCollectionId) : null,
       });
+
       onSave(updatedBookmark);
       onClose();
       window.location.reload();
-    } catch (error) {
-      setError(error.message || "Failed to update bookmark");
+    } catch (submitError) {
+      setError(submitError.message || "Failed to update bookmark");
     }
   };
 
   return (
     <div
       className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
-      onClick={(e) => e.stopPropagation()} // Prevent bubbling to parent
+      onClick={(e) => e.stopPropagation()}
     >
       <div className="bg-white rounded shadow p-6 w-full max-w-md relative">
         <button
           onClick={(e) => {
-            e.stopPropagation(); // Prevent bubbling
+            e.stopPropagation();
             onClose();
           }}
           className="absolute top-2 right-2 text-gray-500 hover:text-gray-800"
@@ -81,13 +84,10 @@ export default function EditBookmarkModal({ onClose, onSave, bookmark }) {
           ✕
         </button>
         <h2 className="text-xl font-bold mb-4">Edit Bookmark</h2>
-        <form
-          onSubmit={handleSubmit}
-          onClick={(e) => e.stopPropagation()} // Prevent bubbling
-          className="space-y-4"
-        >
-          
-          {/* Title */}
+
+        {error && <p className="text-red-500 text-sm mb-2">{error}</p>}
+
+        <form onSubmit={handleSubmit} onClick={(e) => e.stopPropagation()} className="space-y-4">
           <div>
             <label className="block mb-1 font-medium" htmlFor="title">
               Title
@@ -101,7 +101,6 @@ export default function EditBookmarkModal({ onClose, onSave, bookmark }) {
             />
           </div>
 
-          {/* URL */}
           <div>
             <label className="block mb-1 font-medium" htmlFor="url">
               URL
@@ -116,7 +115,6 @@ export default function EditBookmarkModal({ onClose, onSave, bookmark }) {
             />
           </div>
 
-          {/* Collection Dropdown */}
           <div>
             <label htmlFor="collection" className="block mb-1 font-medium">
               Collection
@@ -128,21 +126,16 @@ export default function EditBookmarkModal({ onClose, onSave, bookmark }) {
                 value={collectionId}
                 onChange={handleCollectionChange}
               >
-                {collections.length === 0 ? (
-                  <option value="">No collections available</option>
-                ) : (
-                  <>
-                    {collections.map((collection) => (
-                      <option key={collection.id} value={collection.id}>
-                        {collection.title}
-                      </option>
-                    ))}
-                  </>
-                )}
                 <option value="">Select a collection</option>
+                {collections.map((collection) => (
+                  <option key={collection.id} value={collection.id}>
+                    {collection.title}
+                  </option>
+                ))}
                 <option value="new">+ New Collection</option>
               </select>
             )}
+
             {creatingNewCollection && (
               <div className="mt-2">
                 <input
@@ -166,7 +159,6 @@ export default function EditBookmarkModal({ onClose, onSave, bookmark }) {
             )}
           </div>
 
-          {/* Description */}
           <div>
             <label className="block mb-1 font-medium" htmlFor="description">
               Description
@@ -179,10 +171,33 @@ export default function EditBookmarkModal({ onClose, onSave, bookmark }) {
             />
           </div>
 
+          <div>
+            <label className="block mb-1 font-medium" htmlFor="tags">
+              Tags
+            </label>
+            <input
+              id="tags"
+              type="text"
+              className="border rounded w-full px-3 py-2"
+              value={tags}
+              onChange={(e) => setTags(e.target.value)}
+              placeholder="Comma-separated tags"
+            />
+          </div>
+
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={isFavorite}
+              onChange={(e) => setIsFavorite(e.target.checked)}
+            />
+            Mark as favorite
+          </label>
+
           <div className="flex justify-end">
             <button
               onClick={(e) => {
-                e.stopPropagation(); // Prevent bubbling
+                e.stopPropagation();
                 onClose();
               }}
               type="button"
@@ -190,10 +205,7 @@ export default function EditBookmarkModal({ onClose, onSave, bookmark }) {
             >
               Cancel
             </button>
-            <button
-              type="submit"
-              className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600"
-            >
+            <button type="submit" className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600">
               Save
             </button>
           </div>
